@@ -1,0 +1,1294 @@
+{
+  "info": {
+    "_postman_id": "sunuelevage-api-collection-v1",
+    "name": "SunuElevage API",
+    "description": "Collection complète de tests API RESTful pour la plateforme SunuElevage (Laravel 11 + Sanctum).\n\n**Configuration :**\n- Créer un environnement Postman avec la variable `base_url` = `http://localhost:8000`\n- Le token Bearer est automatiquement sauvegardé après login/register\n- Exécuter les dossiers dans l'ordre numéroté pour un test complet",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url",    "value": "http://localhost:8000", "type": "string" },
+    { "key": "token",       "value": "",                      "type": "string" },
+    { "key": "annonce_id",  "value": "1",                     "type": "string" },
+    { "key": "user_id",     "value": "2",                     "type": "string" },
+    { "key": "vet_id",      "value": "1",                     "type": "string" },
+    { "key": "article_id",  "value": "1",                     "type": "string" },
+    { "key": "message_id",  "value": "1",                     "type": "string" }
+  ],
+  "item": [
+
+    {
+      "name": "01 - Authentification",
+      "description": "Inscription, connexion, déconnexion et profil courant.",
+      "item": [
+        {
+          "name": "Register — Créer un compte éleveur",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('Réponse contient un token', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property('token');",
+                  "  pm.collectionVariables.set('token', json.token);",
+                  "  pm.collectionVariables.set('user_id', json.user.id);",
+                  "});",
+                  "pm.test('Utilisateur créé avec le bon rôle', () => {",
+                  "  pm.expect(pm.response.json().user.role).to.eql('eleveur');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Accept", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Diallo\",\n  \"prenom\": \"Moussa\",\n  \"email\": \"moussa.test@sunuelevage.sn\",\n  \"password\": \"Test@1234\",\n  \"password_confirmation\": \"Test@1234\",\n  \"telephone\": \"221770123456\",\n  \"whatsapp\": \"221770123456\",\n  \"localisation\": \"Dakar, Plateau\",\n  \"role\": \"eleveur\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/auth/register", "host": ["{{base_url}}"], "path": ["api","auth","register"] }
+          }
+        },
+        {
+          "name": "Register — Erreur validation (email manquant)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 422 Validation échouée', () => pm.response.to.have.status(422));",
+                  "pm.test('Erreurs de validation présentes', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property('errors');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Accept", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Test\",\n  \"password\": \"Test@1234\",\n  \"password_confirmation\": \"Test@1234\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/auth/register", "host": ["{{base_url}}"], "path": ["api","auth","register"] }
+          }
+        },
+        {
+          "name": "Login — Connexion valide",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Token Bearer reçu et sauvegardé', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property('token');",
+                  "  pm.collectionVariables.set('token', json.token);",
+                  "  pm.collectionVariables.set('user_id', json.user.id);",
+                  "  console.log('Token sauvegardé :', json.token);",
+                  "});",
+                  "pm.test('Message de bienvenue présent', () => {",
+                  "  pm.expect(pm.response.json().message).to.include('Connexion');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Accept", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"abdou@sunuelevage.sn\",\n  \"password\": \"Eleveur@123\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/auth/login", "host": ["{{base_url}}"], "path": ["api","auth","login"] }
+          }
+        },
+        {
+          "name": "Login Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Rôle admin confirmé', () => {",
+                  "  pm.expect(pm.response.json().user.role).to.eql('admin');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Accept", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@sunuelevage.sn\",\n  \"password\": \"Admin@1234\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/auth/login", "host": ["{{base_url}}"], "path": ["api","auth","login"] }
+          }
+        },
+        {
+          "name": "Login — Mauvais mot de passe",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 422 identifiants invalides', () => pm.response.to.have.status(422));",
+                  "pm.test('Message d erreur présent', () => {",
+                  "  pm.expect(pm.response.json()).to.have.property('errors');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Accept", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"abdou@sunuelevage.sn\",\n  \"password\": \"mauvais_mdp\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/auth/login", "host": ["{{base_url}}"], "path": ["api","auth","login"] }
+          }
+        },
+        {
+          "name": "Me — Profil connecté",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Données utilisateur présentes', () => {",
+                  "  const user = pm.response.json().user;",
+                  "  pm.expect(user).to.have.property('id');",
+                  "  pm.expect(user).to.have.property('email');",
+                  "  pm.expect(user).to.have.property('role');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/auth/me", "host": ["{{base_url}}"], "path": ["api","auth","me"] }
+          }
+        },
+        {
+          "name": "Me — Sans token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 401 Non authentifié', () => pm.response.to.have.status(401));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/auth/me", "host": ["{{base_url}}"], "path": ["api","auth","me"] }
+          }
+        },
+        {
+          "name": "Logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Message de déconnexion', () => {",
+                  "  pm.expect(pm.response.json().message).to.include('conn');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/auth/logout", "host": ["{{base_url}}"], "path": ["api","auth","logout"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "02 - Catégories",
+      "item": [
+        {
+          "name": "Liste des catégories (avec comptage annonces)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Tableau de catégories retourné', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.data).to.be.an('array');",
+                  "  pm.expect(json.data.length).to.be.greaterThan(0);",
+                  "});",
+                  "pm.test('Chaque catégorie a nb_annonces', () => {",
+                  "  pm.response.json().data.forEach(cat => {",
+                  "    pm.expect(cat).to.have.property('nb_annonces');",
+                  "    pm.expect(cat).to.have.property('nom');",
+                  "  });",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/categories", "host": ["{{base_url}}"], "path": ["api","categories"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "03 - Annonces",
+      "item": [
+        {
+          "name": "Liste annonces (sans filtre)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Structure paginée valide', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property('data');",
+                  "  pm.expect(json).to.have.property('pagination');",
+                  "  pm.expect(json.pagination).to.have.property('total');",
+                  "  pm.expect(json.pagination).to.have.property('current_page');",
+                  "});",
+                  "if (pm.response.json().data.length > 0) {",
+                  "  pm.collectionVariables.set('annonce_id', pm.response.json().data[0].id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/api/annonces",
+              "host": ["{{base_url}}"], "path": ["api","annonces"]
+            }
+          }
+        },
+        {
+          "name": "Liste annonces — Recherche texte",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Résultats de recherche retournés', () => {",
+                  "  pm.expect(pm.response.json()).to.have.property('data');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/api/annonces?search=mouton&sort=recent&per_page=6",
+              "host": ["{{base_url}}"], "path": ["api","annonces"],
+              "query": [
+                { "key": "search",   "value": "mouton" },
+                { "key": "sort",     "value": "recent" },
+                { "key": "per_page", "value": "6" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Liste annonces — Filtres combinés",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200 OK', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/api/annonces?categorie_id=1&localisation=Dakar&prix_min=50000&prix_max=300000&sexe=male&sort=prix_asc",
+              "host": ["{{base_url}}"], "path": ["api","annonces"],
+              "query": [
+                { "key": "categorie_id", "value": "1" },
+                { "key": "localisation", "value": "Dakar" },
+                { "key": "prix_min",     "value": "50000" },
+                { "key": "prix_max",     "value": "300000" },
+                { "key": "sexe",         "value": "male" },
+                { "key": "sort",         "value": "prix_asc" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Détail d'une annonce",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Annonce contient les champs requis', () => {",
+                  "  const annonce = pm.response.json().data;",
+                  "  pm.expect(annonce).to.have.property('titre');",
+                  "  pm.expect(annonce).to.have.property('prix');",
+                  "  pm.expect(annonce).to.have.property('user');",
+                  "  pm.expect(annonce).to.have.property('categorie');",
+                  "  pm.expect(annonce).to.have.property('photos');",
+                  "  pm.expect(annonce).to.have.property('santes');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/annonces/{{annonce_id}}", "host": ["{{base_url}}"], "path": ["api","annonces","{{annonce_id}}"] }
+          }
+        },
+        {
+          "name": "Annonces similaires",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Max 4 annonces similaires', () => {",
+                  "  pm.expect(pm.response.json().data.length).to.be.at.most(4);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/annonces/{{annonce_id}}/similar", "host": ["{{base_url}}"], "path": ["api","annonces","{{annonce_id}}","similar"] }
+          }
+        },
+        {
+          "name": "Annonce introuvable (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 404 Not Found', () => pm.response.to.have.status(404));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/annonces/99999", "host": ["{{base_url}}"], "path": ["api","annonces","99999"] }
+          }
+        },
+        {
+          "name": "Créer une annonce (JSON sans photo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('Annonce créée avec les bonnes données', () => {",
+                  "  const annonce = pm.response.json().data;",
+                  "  pm.expect(annonce).to.have.property('id');",
+                  "  pm.expect(annonce.titre).to.eql('Mouton Ladoum de test');",
+                  "  pm.collectionVariables.set('annonce_id', annonce.id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categorie_id\": 1,\n  \"titre\": \"Mouton Ladoum de test\",\n  \"description\": \"Beau mouton Ladoum en parfait état de santé, élevé en plein air avec alimentation équilibrée.\",\n  \"prix\": 120000,\n  \"race\": \"Ladoum\",\n  \"age\": \"18 mois\",\n  \"sexe\": \"male\",\n  \"poids\": \"~55 kg\",\n  \"couleur_animal\": \"Blanc / Brun\",\n  \"localisation\": \"Dakar, Yoff\",\n  \"telephone_whatsapp\": \"221770000001\",\n  \"livre\": true,\n  \"santes\": [\n    { \"label\": \"Pasteurellose\", \"statut\": \"Vacciné (mars 2026)\", \"ok\": true },\n    { \"label\": \"PPCB\",         \"statut\": \"Vacciné (janv. 2026)\", \"ok\": true },\n    { \"label\": \"Charbon\",      \"statut\": \"À jour\",             \"ok\": true }\n  ]\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/annonces", "host": ["{{base_url}}"], "path": ["api","annonces"] }
+          }
+        },
+        {
+          "name": "Créer annonce — Sans token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 401 Non authentifié', () => pm.response.to.have.status(401));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Accept", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"titre\": \"Test sans auth\", \"prix\": 10000, \"categorie_id\": 1, \"localisation\": \"Dakar\" }"
+            },
+            "url": { "raw": "{{base_url}}/api/annonces", "host": ["{{base_url}}"], "path": ["api","annonces"] }
+          }
+        },
+        {
+          "name": "Créer annonce — Validation échouée (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 422 Validation', () => pm.response.to.have.status(422));",
+                  "pm.test('Erreurs de champs présentes', () => {",
+                  "  pm.expect(pm.response.json()).to.have.property('errors');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{ \"titre\": \"Manque prix et catégorie\" }" },
+            "url": { "raw": "{{base_url}}/api/annonces", "host": ["{{base_url}}"], "path": ["api","annonces"] }
+          }
+        },
+        {
+          "name": "Modifier une annonce",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Prix mis à jour', () => {",
+                  "  pm.expect(pm.response.json().data.prix).to.eql(135000);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"_method\": \"PUT\",\n  \"prix\": 135000,\n  \"description\": \"Description mise à jour : mouton en parfaite santé, vacciné, pesé 58 kg.\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/annonces/{{annonce_id}}", "host": ["{{base_url}}"], "path": ["api","annonces","{{annonce_id}}"] }
+          }
+        },
+        {
+          "name": "Changer statut → vendu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Statut mis à jour', () => {",
+                  "  pm.expect(pm.response.json().data.statut).to.eql('vendu');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{ \"statut\": \"vendu\" }" },
+            "url": { "raw": "{{base_url}}/api/annonces/{{annonce_id}}/statut", "host": ["{{base_url}}"], "path": ["api","annonces","{{annonce_id}}","statut"] }
+          }
+        },
+        {
+          "name": "Changer statut — Valeur invalide (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 422 Validation', () => pm.response.to.have.status(422));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{ \"statut\": \"invalide\" }" },
+            "url": { "raw": "{{base_url}}/api/annonces/{{annonce_id}}/statut", "host": ["{{base_url}}"], "path": ["api","annonces","{{annonce_id}}","statut"] }
+          }
+        },
+        {
+          "name": "Supprimer une annonce",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Message de suppression', () => {",
+                  "  pm.expect(pm.response.json().message).to.include('supprim');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/api/annonces/{{annonce_id}}", "host": ["{{base_url}}"], "path": ["api","annonces","{{annonce_id}}"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "04 - Vétérinaires",
+      "item": [
+        {
+          "name": "Liste vétérinaires (sans filtre)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Tableau de vétérinaires', () => {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data).to.be.an('array');",
+                  "  if (data.length > 0) pm.collectionVariables.set('vet_id', data[0].id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/veterinaires", "host": ["{{base_url}}"], "path": ["api","veterinaires"] }
+          }
+        },
+        {
+          "name": "Liste vétérinaires — Filtre localisation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200 OK', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/api/veterinaires?localisation=Dakar&disponible=1",
+              "host": ["{{base_url}}"], "path": ["api","veterinaires"],
+              "query": [
+                { "key": "localisation", "value": "Dakar" },
+                { "key": "disponible",   "value": "1" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Détail vétérinaire",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Vétérinaire contient les champs requis', () => {",
+                  "  const vet = pm.response.json().data;",
+                  "  pm.expect(vet).to.have.property('nom');",
+                  "  pm.expect(vet).to.have.property('specialite');",
+                  "  pm.expect(vet).to.have.property('localisation');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/veterinaires/{{vet_id}}", "host": ["{{base_url}}"], "path": ["api","veterinaires","{{vet_id}}"] }
+          }
+        },
+        {
+          "name": "Ajouter vétérinaire (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('Vétérinaire créé', () => {",
+                  "  const vet = pm.response.json().data;",
+                  "  pm.expect(vet).to.have.property('id');",
+                  "  pm.collectionVariables.set('vet_id', vet.id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Dr. Ba Oumar\",\n  \"initiales\": \"BO\",\n  \"specialite\": \"Bovins · Petits ruminants\",\n  \"localisation\": \"Louga\",\n  \"telephone_whatsapp\": \"221770009999\",\n  \"couleur_bg\": \"#EAF3DE\",\n  \"couleur_fg\": \"#15803D\",\n  \"disponible\": true\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/veterinaires", "host": ["{{base_url}}"], "path": ["api","veterinaires"] }
+          }
+        },
+        {
+          "name": "Ajouter vétérinaire — Sans droits admin (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 403 Interdit', () => pm.response.to.have.status(403));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"nom\": \"Dr. Test\", \"specialite\": \"Bovins\", \"localisation\": \"Dakar\" }"
+            },
+            "url": { "raw": "{{base_url}}/api/veterinaires", "host": ["{{base_url}}"], "path": ["api","veterinaires"] }
+          }
+        },
+        {
+          "name": "Modifier vétérinaire (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200 OK', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{ \"disponible\": false }" },
+            "url": { "raw": "{{base_url}}/api/veterinaires/{{vet_id}}", "host": ["{{base_url}}"], "path": ["api","veterinaires","{{vet_id}}"] }
+          }
+        },
+        {
+          "name": "Supprimer vétérinaire (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200 OK', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/api/veterinaires/{{vet_id}}", "host": ["{{base_url}}"], "path": ["api","veterinaires","{{vet_id}}"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "05 - Messagerie",
+      "item": [
+        {
+          "name": "Envoyer un message",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('Message créé', () => {",
+                  "  const msg = pm.response.json().data;",
+                  "  pm.expect(msg).to.have.property('id');",
+                  "  pm.expect(msg).to.have.property('contenu');",
+                  "  pm.collectionVariables.set('message_id', msg.id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"destinataire_id\": 2,\n  \"contenu\": \"Bonjour, le mouton Ladoum est-il encore disponible ?\",\n  \"annonce_id\": 1,\n  \"type_conversation\": \"vendeur\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/messages", "host": ["{{base_url}}"], "path": ["api","messages"] }
+          }
+        },
+        {
+          "name": "Envoyer message — Auto-envoi interdit (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 422 ou 403', () => {",
+                  "  pm.expect([403, 422]).to.include(pm.response.code);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"destinataire_id\": 1,\n  \"contenu\": \"Message à moi-même\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/messages", "host": ["{{base_url}}"], "path": ["api","messages"] }
+          }
+        },
+        {
+          "name": "Conversations (liste groupée)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Liste de conversations retournée', () => {",
+                  "  pm.expect(pm.response.json().data).to.be.an('array');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/api/messages/conversations", "host": ["{{base_url}}"], "path": ["api","messages","conversations"] }
+          }
+        },
+        {
+          "name": "Historique conversation avec un utilisateur",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Historique retourné', () => {",
+                  "  pm.expect(pm.response.json().data).to.be.an('array');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/api/messages/conversation/2", "host": ["{{base_url}}"], "path": ["api","messages","conversation","2"] }
+          }
+        },
+        {
+          "name": "Marquer un message comme lu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200 OK ou 403', () => {",
+                  "  pm.expect([200, 403]).to.include(pm.response.code);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/api/messages/{{message_id}}/lu", "host": ["{{base_url}}"], "path": ["api","messages","{{message_id}}","lu"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "06 - Profil",
+      "item": [
+        {
+          "name": "Voir mon profil",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Profil complet', () => {",
+                  "  const user = pm.response.json().data;",
+                  "  pm.expect(user).to.have.property('email');",
+                  "  pm.expect(user).to.have.property('role');",
+                  "  pm.expect(user).to.have.property('nb_ventes');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/api/profil", "host": ["{{base_url}}"], "path": ["api","profil"] }
+          }
+        },
+        {
+          "name": "Modifier mon profil",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Localisation mise à jour', () => {",
+                  "  pm.expect(pm.response.json().data.localisation).to.eql('Thiès, Centre');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Mbaye\",\n  \"prenom\": \"Abdou\",\n  \"telephone\": \"221770000001\",\n  \"whatsapp\": \"221770000001\",\n  \"localisation\": \"Thiès, Centre\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/profil", "host": ["{{base_url}}"], "path": ["api","profil"] }
+          }
+        },
+        {
+          "name": "Mes annonces",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Annonces paginées', () => {",
+                  "  pm.expect(pm.response.json()).to.have.property('data');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/api/profil/annonces", "host": ["{{base_url}}"], "path": ["api","profil","annonces"] }
+          }
+        },
+        {
+          "name": "Mes statistiques",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Stats complètes', () => {",
+                  "  const stats = pm.response.json().data;",
+                  "  pm.expect(stats).to.have.property('total_annonces');",
+                  "  pm.expect(stats).to.have.property('actives');",
+                  "  pm.expect(stats).to.have.property('vendues');",
+                  "  pm.expect(stats).to.have.property('total_vues');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/api/profil/stats", "host": ["{{base_url}}"], "path": ["api","profil","stats"] }
+          }
+        },
+        {
+          "name": "Changer mot de passe",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200 OK ou 422', () => {",
+                  "  pm.expect([200, 422]).to.include(pm.response.code);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ancien_password\": \"Eleveur@123\",\n  \"password\": \"NouveauMdp@456\",\n  \"password_confirmation\": \"NouveauMdp@456\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/profil/password", "host": ["{{base_url}}"], "path": ["api","profil","password"] }
+          }
+        },
+        {
+          "name": "Changer MDP — Ancien mot de passe incorrect (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 422 Validation', () => pm.response.to.have.status(422));",
+                  "pm.test('Erreur sur ancien_password', () => {",
+                  "  pm.expect(pm.response.json().errors).to.have.property('ancien_password');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ancien_password\": \"mauvais_mdp\",\n  \"password\": \"NouveauMdp@789\",\n  \"password_confirmation\": \"NouveauMdp@789\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/profil/password", "host": ["{{base_url}}"], "path": ["api","profil","password"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "07 - Blog",
+      "item": [
+        {
+          "name": "Liste des articles publiés",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Articles paginés', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property('data');",
+                  "  if (json.data.data && json.data.data.length > 0) {",
+                  "    pm.collectionVariables.set('article_id', json.data.data[0].id);",
+                  "  }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/blog", "host": ["{{base_url}}"], "path": ["api","blog"] }
+          }
+        },
+        {
+          "name": "Articles en vedette",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200 OK', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/api/blog?en_vedette=1&categorie=Conseils",
+              "host": ["{{base_url}}"], "path": ["api","blog"],
+              "query": [
+                { "key": "en_vedette", "value": "1" },
+                { "key": "categorie",  "value": "Conseils" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Détail d'un article",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Article contient les champs requis', () => {",
+                  "  const article = pm.response.json().data;",
+                  "  pm.expect(article).to.have.property('titre');",
+                  "  pm.expect(article).to.have.property('contenu');",
+                  "  pm.expect(article).to.have.property('auteur');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/blog/{{article_id}}", "host": ["{{base_url}}"], "path": ["api","blog","{{article_id}}"] }
+          }
+        },
+        {
+          "name": "Créer un article (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('Article créé avec slug', () => {",
+                  "  const article = pm.response.json().data;",
+                  "  pm.expect(article).to.have.property('slug');",
+                  "  pm.collectionVariables.set('article_id', article.id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titre\": \"Les vaccinations essentielles pour vos moutons au Sénégal\",\n  \"extrait\": \"Guide pratique sur les vaccins obligatoires et recommandés pour protéger votre troupeau.\",\n  \"contenu\": \"La vaccination est le premier rempart contre les maladies infectieuses qui peuvent décimer un troupeau...\\n\\nLes vaccins essentiels :\\n- Pasteurellose\\n- PPCB (Péripneumonie Contagieuse Bovine)\\n- Charbon bactéridien\\n- Fièvre aphteuse\",\n  \"categorie\": \"Santé\",\n  \"statut\": \"publie\",\n  \"en_vedette\": false\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/blog", "host": ["{{base_url}}"], "path": ["api","blog"] }
+          }
+        },
+        {
+          "name": "Modifier un article (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200 OK', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{ \"en_vedette\": true, \"statut\": \"publie\" }" },
+            "url": { "raw": "{{base_url}}/api/blog/{{article_id}}", "host": ["{{base_url}}"], "path": ["api","blog","{{article_id}}"] }
+          }
+        },
+        {
+          "name": "Supprimer un article (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200 OK', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/api/blog/{{article_id}}", "host": ["{{base_url}}"], "path": ["api","blog","{{article_id}}"] }
+          }
+        }
+      ]
+    }
+  ]
+}
