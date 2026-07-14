@@ -18,7 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         // Configuration Sanctum pour les requêtes stateful (SPA)
-        $middleware->statefulApi();
+        //$middleware->statefulApi();
     })
     ->withExceptions(function (Exceptions $exceptions) {
         // Réponses JSON pour toutes les erreurs HTTP en mode API
